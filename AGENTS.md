@@ -11,6 +11,14 @@ This is the reusable foundation for coding agents developing FHEM Perl modules. 
 - Adopt generic changes only after the central PR is merged. Synchronization updates the copy and source revision together; it does not approve new rules. Project supplements must not silently contradict the shared rules: resolve the conflict explicitly with the maintainer.
 - Repository changes and cross-repository PRs remain subject to the maintainer's authorization. These instructions do not grant blanket permission to edit additional repositories, merge PRs, or publish releases.
 
+## New module initialization
+
+- Use the official [FHEM module template](https://github.com/fhem/mod_template) as the preferred starting point for new FHEM module repositories.
+- Inspect its current structure, test infrastructure, dependencies, CI workflows and update packaging before adoption. Retain applicable components and remove unnecessary examples or tooling.
+- Prefer established FHEM repository and test conventions over custom infrastructure.
+- Apply these shared engineering rules and add a project-specific `AGENTS-*.md` supplement.
+- Do not restructure existing repositories solely to match the template. Deviations are acceptable when justified by actual project requirements.
+
 ## Source of truth
 
 - Treat the current files on the active repository branch as authoritative. Inspect the relevant module sources, tests, CI and documentation and trace affected paths before editing. Do not use old branches, generated archives, chat excerpts, cached copies or prior releases as authoritative code.
