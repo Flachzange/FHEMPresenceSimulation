@@ -284,6 +284,16 @@ push and pull request. A tag matching the embedded module version, for example
 `v1.1.13`, builds the release and publishes the verified artifacts through GitHub
 Releases.
 
+### Release notes in FHEM
+
+Start each release in `CHANGELOG.md` with `## X.Y.Z — YYYY-MM-DD` and a short
+list of user-facing changes. Use `- ` bullets and indent wrapped lines. Put
+CI, tests and implementation details under a subheading such as `### Tests`.
+The build uses only the introductory bullets of the matching version for
+`CHANGED`. Keep them concise. Up to 23 bullets fit alongside the version and
+release link. Code spans, bold text and inline links are rendered as plain text.
+FHEM shows this summary for the published version even if you skipped releases.
+
 For the update source, select **Settings → Pages → Build and deployment →
 Source → GitHub Actions** and allow release tags in the `github-pages`
 environment. The deployment replaces the project Pages site. Only the contents
