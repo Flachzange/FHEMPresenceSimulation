@@ -34,7 +34,7 @@ jobs:
           cmp ../../98_PresenceSimulation.pm FHEM/98_PresenceSimulation.pm
           printf 'UPD 2024-01-01_00:00:00 %s FHEM/98_PresenceSimulation.pm\n' \
             "$(wc -c < ../../98_PresenceSimulation.pm)" | diff -u - controls_presencesimulation.txt
-          test -s CHANGED
+          bash ../../t/fhem-changed.sh CHANGED
 
   # Keep the required status check stable when the encoder matrix changes.
   test:

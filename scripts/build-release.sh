@@ -71,7 +71,6 @@ cp "$DIST/98_PresenceSimulation_v${VERSION}.pm" "$SITE/$MODULE"
 cmp 98_PresenceSimulation.pm "$SITE/$MODULE"
 printf 'UPD %s %s %s\n' "$(date -u -d "@$EPOCH" +%F_%T)" \
   "$(stat -c %s "$SITE/$MODULE")" "$MODULE" > "$SITE/controls_presencesimulation.txt"
-printf 'PresenceSimulation v%s - https://github.com/Flachzange/FHEMPresenceSimulation/releases/tag/v%s\n' \
-  "$VERSION" "$VERSION" > "$SITE/CHANGED"
+perl scripts/fhem-changed.pl "$VERSION" < CHANGELOG.md > "$SITE/CHANGED"
 
 printf '\nRelease artifacts created in %s\n' "$DIST"

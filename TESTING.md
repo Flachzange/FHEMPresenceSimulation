@@ -24,7 +24,9 @@ Check apptime separately on a running FHEM instance.
 
 CI builds a release at a fixed UTC time and compares the complete UPD record
 against the source byte count and target path. It checks the module byte for
-byte and requires a nonempty CHANGED file. No Pages deployment runs on a PR.
+byte and verifies the generated CHANGED header, bullet lines and release link.
+Run `bash t/fhem-changed.sh` from the repository root to check version selection,
+formatting, section boundaries and invalid inputs. No Pages deployment runs on a PR.
 
 After deployment use an isolated FHEM installation and the README commands.
 Confirm that the first check offers only the module, the downloaded file matches

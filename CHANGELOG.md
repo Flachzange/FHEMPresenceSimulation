@@ -2,9 +2,13 @@
 
 ## 1.1.13 — 2026-12-15
 
-- Speed up raw and state file encoding with optional Cpanel::JSON::XS and
-  retain JSON::PP as the fallback. Check each session against the weekday
-  calculated once for its day (#16). Schema 3 and the save interval are unchanged.
+- Save training history and runtime state faster with optional
+  `Cpanel::JSON::XS` (#16). If unavailable, the module keeps using `JSON::PP`.
+- Validate every session using a single weekday calculation per calendar day.
+- No configuration changes or data migration required. The save interval is unchanged.
+
+### Tests
+
 - Exercise both encoders in CI, including failed saves and fresh loads.
 
 ## Distribution
