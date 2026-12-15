@@ -8,7 +8,8 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  encoders:
+    name: test (${{ matrix.encoder }})
     strategy:
       matrix:
         encoder: ['JSON::PP', 'Cpanel::JSON::XS']
@@ -34,3 +35,14 @@ jobs:
           printf 'UPD 2024-01-01_00:00:00 %s FHEM/98_PresenceSimulation.pm\n' \
             "$(wc -c < ../../98_PresenceSimulation.pm)" | diff -u - controls_presencesimulation.txt
           test -s CHANGED
+
+  # Keep the required status check stable when the encoder matrix changes.
+  test:
+    needs: encoders
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every encoder job to succeed
+        env:
+          RESULT: ${{ needs.encoders.result }}
+        run: test "$RESULT" = success
