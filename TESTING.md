@@ -2,6 +2,17 @@
 
 Expected self-test result for this release: **510/510 PASS**.
 
+## FHEM update distribution
+
+CI builds a release at a fixed UTC time and compares the complete UPD record
+against the source byte count and target path. It checks the module byte for
+byte and requires a nonempty CHANGED file. No Pages deployment runs on a PR.
+
+After deployment use an isolated FHEM installation and the README commands.
+Confirm that the first check offers only the module, the downloaded file matches
+the release asset and the second check offers no change. Restart and verify an
+existing definition. Repeat with the next release and verify source removal.
+
 ## Automated checks
 
 Run from the package directory:

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Package tagged releases for the native FHEM updater via GitHub Pages.
+
 ## 1.1.12 — 2026-10-30
 
 Remove the obsolete terminal-OFF failure flag and its special handling. Pending

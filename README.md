@@ -4,6 +4,29 @@
 
 ## Installation
 
+### FHEM update source
+
+After the first successful Pages deployment, enter these commands separately
+in the FHEM command line. Register the source once, inspect the proposed
+changes, then install or update only PresenceSimulation.
+
+```text
+update add https://flachzange.github.io/FHEMPresenceSimulation/controls_presencesimulation.txt
+update check presencesimulation
+update all presencesimulation
+```
+
+The first update can overwrite a manually installed copy. Back up any local
+edits first. Follow FHEM's restart advice after updating. Future general
+`update check` and `update` commands include this source. To stop tracking it
+without removing the installed module, enter:
+
+```text
+update delete https://flachzange.github.io/FHEMPresenceSimulation/controls_presencesimulation.txt
+```
+
+### Manual installation
+
 Copy the module to the FHEM module directory:
 
 ```text
@@ -253,6 +276,13 @@ Generated files are written to `dist/`. GitHub Actions runs the same checks for 
 push and pull request. A tag matching the embedded module version, for example
 `v1.1.12`, builds the release and publishes the verified artifacts through GitHub
 Releases.
+
+For the update source, select **Settings → Pages → Build and deployment →
+Source → GitHub Actions** and allow release tags in the `github-pages`
+environment. The deployment replaces the project Pages site. Only the contents
+of `dist/pages/` are served. A successful tagged GitHub release triggers
+deployment in the same workflow. Branch builds do not deploy. Publish tags in
+ascending order because FHEM compares timestamps and sizes, not version numbers.
 
 Reusable FHEM engineering instructions are maintained in [AGENTS.md](AGENTS.md);
 project-specific invariants are in [AGENTS-PresenceSimulation.md](AGENTS-PresenceSimulation.md).

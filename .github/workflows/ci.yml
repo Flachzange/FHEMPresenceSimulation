@@ -13,6 +13,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install commandref parser dependency
-        run: sudo apt-get update && sudo apt-get install -y libhtml-tree-perl
+        run: sudo apt-get update && sudo apt-get install -y libhtml-tree-perl zip unzip
       - name: Run repository checks
         run: scripts/ci.sh
+      - name: Verify the FHEM update package
+        env:
+          SOURCE_DATE_EPOCH: '1704067200'
+        run: |
+          scripts/build-release.sh
+          cd dist/pages
+          cmp ../../98_PresenceSimulation.pm FHEM/98_PresenceSimulation.pm
+          printf 'UPD 2024-01-01_00:00:00 %s FHEM/98_PresenceSimulation.pm\n' \
+            "$(wc -c < ../../98_PresenceSimulation.pm)" | diff -u - controls_presencesimulation.txt
+          test -s CHANGED
