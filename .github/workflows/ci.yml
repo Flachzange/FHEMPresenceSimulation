@@ -9,11 +9,19 @@ permissions:
 
 jobs:
   test:
+    strategy:
+      matrix:
+        encoder: ['JSON::PP', 'Cpanel::JSON::XS']
+    env:
+      PS_TEST_ENCODER: ${{ matrix.encoder }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install commandref parser dependency
         run: sudo apt-get update && sudo apt-get install -y libhtml-tree-perl zip unzip
+      - name: Install optional persistence encoder
+        if: matrix.encoder == 'Cpanel::JSON::XS'
+        run: sudo apt-get install -y libcpanel-json-xs-perl
       - name: Run repository checks
         run: scripts/ci.sh
       - name: Verify the FHEM update package
