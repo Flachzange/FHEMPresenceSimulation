@@ -1,6 +1,6 @@
-# Review checklist for PresenceSimulation 1.1.12
+# Review checklist for PresenceSimulation 1.1.13
 
-Release self-test baseline: **510/510 PASS**.
+Release self-test baseline: **529/529 PASS**.
 
 ## Implemented
 
@@ -79,7 +79,7 @@ Release self-test baseline: **510/510 PASS**.
 ## Automated verification
 
 - Perl syntax check.
-- 510 self-tests.
+- 529 self-tests.
 - Embedded META JSON parse and CPAN metadata validation.
 - FHEM `commandref_join.pl`-compatible single-module checks for English and German blocks.
 - HTML parse and duplicate-anchor checks.
@@ -98,6 +98,11 @@ The automated suite uses FHEM stubs. Before publication beyond `testing`/`experi
 - FHEM shutdown/restart,
 - `disabledForIntervals`,
 - and harmless real playback devices.
+
+## 1.1.13 persistence
+
+- Check both encoder jobs and verify schema-3 files remain readable with JSON::PP.
+- Compare state-only and raw-plus-state save latencies with the previous version.
 
 ## 1.1.12 persisted OFF workflow
 

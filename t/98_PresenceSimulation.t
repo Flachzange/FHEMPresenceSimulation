@@ -135,6 +135,9 @@ sub AnalyzeCommandChain {
 }
 
 my $module = "$FindBin::Bin/../98_PresenceSimulation.pm";
+# Simulate a missing optional module even on runners with XS preinstalled.
+my $expectedEncoder = $ENV{PS_TEST_ENCODER};
+$INC{'Cpanel/JSON/XS.pm'} = undef if ($expectedEncoder // '') eq 'JSON::PP';
 my $loaded = do $module;
 die "Could not load $module: $@ $!" if !$loaded;
 
@@ -2300,6 +2303,75 @@ sub raw_day {
         'pre-save validation leaves no invalid raw file behind');
 }
 
+{
+    my $name = 'BatchedSave';
+    local $TEST_ATTR{global}{modpath} = tempdir(CLEANUP => 1);
+    local @TEST_TIMERS;
+    my $hash = make_instance($name);
+    my $data = $PresenceSimulation_DATA{$name};
+    my $files = PresenceSimulation_FileNames($hash);
+    my $date = '2026-12-14';
+    my $day = $data->{raw}{days}{$date} = PresenceSimulation_EmptyRawDay($date);
+    my $sessions = $day->{sessions}{Lamp} = [];
+    push @$sessions, { startMinute => 60, durationMinutes => 30, weekday => 1 };
+    # A numeric value previously used as text must remain a JSON number.
+    my $label = "duration=$sessions->[0]{durationMinutes}";
+    $data->{state}{mode} = 'training';
+    PresenceSimulation_MarkDirty($hash, qw(raw state));
+    push @$sessions, { startMinute => 180, durationMinutes => 5, weekday => 1 };
+    PresenceSimulation_MarkDirty($hash, 'raw');
+    is(scalar @TEST_TIMERS, 1, 'subsequent change shares the pending save');
+    my $timer = shift @TEST_TIMERS;
+    is($timer->[1], 'PresenceSimulation_SaveDirty', 'batched save uses SaveDirty');
+
+    my ($weekdays, $ppCalls) = (0, 0);
+    {
+        no warnings 'redefine';
+        my $weekday = \&PresenceSimulation_WeekdayForDate;
+        local *PresenceSimulation_WeekdayForDate = sub { ++$weekdays; goto &$weekday };
+        my $pp = \&JSON::PP::encode;
+        local *JSON::PP::encode = sub { ++$ppCalls; goto &$pp };
+        PresenceSimulation_SaveDirty($timer->[2]);
+    }
+    is($weekdays, 1, 'one weekday calculation per raw day including all sessions');
+    my $encoder = $expectedEncoder // ($INC{'Cpanel/JSON/XS.pm'} ? 'Cpanel::JSON::XS' : 'JSON::PP');
+    is($ppCalls, $encoder eq 'JSON::PP' ? 2 : 0, "persistence encoder is $encoder");
+    is_deeply($data->{dirty}, {}, 'successful batch clears both dirty flags');
+    my %saved;
+    for my $part (qw(raw state)) {
+        my ($error, $content) = FileRead({ FileName => $files->{$part} });
+        is($error, undef, "$part file is readable");
+        is($content, JSON::PP->new->canonical->encode($data->{$part}), "$part matches canonical PP fixture");
+        $saved{$part} = $content;
+    }
+    like($saved{raw}, qr/"durationMinutes":30,/, "$label remains numeric");
+    $sessions->[1]{weekday} = 2;
+    PresenceSimulation_MarkDirty($hash, 'raw');
+    PresenceSimulation_SaveDirty($hash);
+    ok($data->{dirty}{raw}, 'invalid second session leaves raw dirty');
+    like($TEST_READINGS{$name}{lastError}, qr/session Lamp\/1 weekday/, 'per-session weekday still checked');
+    $sessions->[1]{weekday} = 1;
+    {
+        no warnings 'redefine';
+        local *FileWrite = sub { return 'simulated write failure' };
+        PresenceSimulation_SaveDirty($hash);
+    }
+    ok($data->{dirty}{raw}, 'failed write leaves raw dirty');
+    is((FileRead({ FileName => $files->{raw} }))[1], $saved{raw}, 'failures preserve previous raw file');
+    $sessions->[1]{durationMinutes} = 7;
+    PresenceSimulation_MarkDirty($hash, 'raw');
+    PresenceSimulation_SaveDirty($hash);
+    ok(!$data->{dirty}{raw}, 'successful retry clears raw dirty flag');
+    is((FileRead({ FileName => "$files->{raw}.bak" }))[1], $saved{raw}, 'backup retains previous batch');
+    ok(!-e "$files->{state}.bak", 'raw-only retry leaves clean state alone');
+    $PresenceSimulation_DATA{$name} = PresenceSimulation_NewInstanceData($name);
+    PresenceSimulation_LoadAll($hash);
+    is_deeply($PresenceSimulation_DATA{$name}{raw}{days}{$date}{sessions}{Lamp}, $sessions,
+        'both sessions including the latest change survive fresh load');
+    is($PresenceSimulation_DATA{$name}{state}{mode}, 'training', 'saved mode survives fresh load');
+}
+
+
 
 {
     my $name = 'StrictBinValidation';
@@ -2722,8 +2794,8 @@ sub raw_day {
         'former commandref anchors are absent');
     ok(index($source, 'raw   => "$dir/PresenceSimulation_Raw_$safe.json"') >= 0,
         'raw persistence uses the PresenceSimulation prefix');
-    like($source, qr/my \$PRESENCE_SIM_VERSION = '1\.1\.12'/,
-        'module version is 1.1.12');
+    like($source, qr/my \$PRESENCE_SIM_VERSION = '1\.1\.13'/,
+        'module version is 1.1.13');
     like($source, qr/^# Copyright \(C\) 2026 Flachzange$/m,
         'source copyright holder is Flachzange');
     unlike($source, qr/Christoph Evers/,
@@ -2853,7 +2925,7 @@ sub raw_day {
     my $meta = eval { JSON::PP->new->decode($meta_text) };
     ok(!$@ && ref $meta eq 'HASH', 'embedded META.json is valid JSON');
     is($meta->{name}, 'FHEM-PresenceSimulation', 'META name matches the new module type');
-    is($meta->{version}, 'v1.1.12', 'META version matches module version');
+    is($meta->{version}, 'v1.1.13', 'META version matches module version');
     ok(exists $meta->{prereqs}{runtime}{requires}{'File::Spec'},
         'META declares the File::Spec runtime prerequisite');
     is_deeply($meta->{author}, ['Flachzange <>'],

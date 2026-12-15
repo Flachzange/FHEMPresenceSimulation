@@ -8,12 +8,21 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  encoders:
+    name: test (${{ matrix.encoder }})
+    strategy:
+      matrix:
+        encoder: ['JSON::PP', 'Cpanel::JSON::XS']
+    env:
+      PS_TEST_ENCODER: ${{ matrix.encoder }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install commandref parser dependency
         run: sudo apt-get update && sudo apt-get install -y libhtml-tree-perl zip unzip
+      - name: Install optional persistence encoder
+        if: matrix.encoder == 'Cpanel::JSON::XS'
+        run: sudo apt-get install -y libcpanel-json-xs-perl
       - name: Run repository checks
         run: scripts/ci.sh
       - name: Verify the FHEM update package
@@ -26,3 +35,14 @@ jobs:
           printf 'UPD 2024-01-01_00:00:00 %s FHEM/98_PresenceSimulation.pm\n' \
             "$(wc -c < ../../98_PresenceSimulation.pm)" | diff -u - controls_presencesimulation.txt
           test -s CHANGED
+
+  # Keep the required status check stable when the encoder matrix changes.
+  test:
+    needs: encoders
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every encoder job to succeed
+        env:
+          RESULT: ${{ needs.encoders.result }}
+        run: test "$RESULT" = success

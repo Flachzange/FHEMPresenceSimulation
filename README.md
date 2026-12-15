@@ -241,6 +241,13 @@ PresenceSimulation_Raw_<name>.json
 PresenceSimulation_State_<name>.json
 ```
 
+Starting with 1.1.13, the module uses `Cpanel::JSON::XS` for raw and state
+file encoding if it loads successfully. Otherwise the existing `JSON::PP`
+encoder is used. On Debian the optional package is `libcpanel-json-xs-perl`.
+Reload the module after installation. Reading files, computing configuration
+fingerprints and exchanging DbLog worker messages still use `JSON::PP`.
+Save timing, validation, backups and the synchronous write path are unchanged.
+
 The probability model is rebuilt in memory. Persistent files and backups are
 written with permissions `0600`. Schema version 3 is required. No schema migration
 or special legacy-state handling is performed. Unused additional metadata does not
@@ -274,7 +281,7 @@ scripts/build-release.sh
 
 Generated files are written to `dist/`. GitHub Actions runs the same checks for every
 push and pull request. A tag matching the embedded module version, for example
-`v1.1.12`, builds the release and publishes the verified artifacts through GitHub
+`v1.1.13`, builds the release and publishes the verified artifacts through GitHub
 Releases.
 
 For the update source, select **Settings → Pages → Build and deployment →

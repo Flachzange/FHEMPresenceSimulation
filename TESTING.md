@@ -1,6 +1,24 @@
-# Testing PresenceSimulation 1.1.12
+# Testing PresenceSimulation 1.1.13
 
-Expected self-test result for this release: **510/510 PASS**.
+Expected self-test result for this release: **529/529 PASS**.
+
+## Persistence checks for 1.1.13
+
+From the repository root, run each backend explicitly. The second command
+requires Cpanel::JSON::XS. The PP test simulates an unavailable XS module.
+
+```bash
+PS_TEST_ENCODER=JSON::PP PERL5LIB=t/lib prove -v t/98_PresenceSimulation.t
+PS_TEST_ENCODER=Cpanel::JSON::XS PERL5LIB=t/lib prove -v t/98_PresenceSimulation.t
+```
+
+The tests check canonical bytes for two representative schema-3 files, numeric
+duration after string use, a second change during the save delay, invalid
+weekdays, failed writes, backup contents and reload into fresh instance data.
+For latency comparisons, warm up once and measure 30 SaveDirty callbacks with
+existing files. Separate state alone from raw plus state. Include validation,
+encoding and atomic writes with backup. Report mean and peak on the same host.
+Check apptime separately on a running FHEM instance.
 
 ## FHEM update distribution
 
@@ -22,7 +40,7 @@ perl -I t/lib -c 98_PresenceSimulation.pm
 PERL5LIB=t/lib prove -v t/98_PresenceSimulation.t
 ```
 
-The 510 self-tests use small FHEM stubs and cover parsing, exact day-based model
+The 529 self-tests use small FHEM stubs and cover parsing, exact day-based model
 probabilities, historical start positions, one-time block decisions, persisted
 pending plans, factor-adjusted diagnostics, mixed event/DbLog history, manual
 imports, event handlers, persistence, backups, permissions, lifecycle cleanup,

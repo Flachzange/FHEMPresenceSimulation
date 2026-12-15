@@ -29,8 +29,13 @@ use Digest::SHA qw(sha1_hex);
 
 our (%defs, %attr, $readingFnAttributes, $init_done);
 
-my $PRESENCE_SIM_VERSION = '1.1.12';
+my $PRESENCE_SIM_VERSION = '1.1.13';
 my $PRESENCE_SIM_SCHEMA  = 3;
+# Only file serialization uses XS. Keep decoding, fingerprints and import messages on JSON::PP.
+my $PRESENCE_SIM_FILE_ENCODER = do {
+    local $@;
+    eval { require Cpanel::JSON::XS; 1 } ? 'Cpanel::JSON::XS' : 'JSON::PP';
+};
 my $PRESENCE_SIM_MAX_DURATION_MINUTES = 1440;
 my $PRESENCE_SIM_OFF_MAX_ATTEMPTS = 3;
 my @PRESENCE_SIM_OFF_RETRY_DELAYS = (60, 300, 60);
@@ -4336,7 +4341,7 @@ sub PresenceSimulation_SaveAll {
     return if !$data;
 
     my $files = PresenceSimulation_FileNames($hash);
-    my $json = JSON::PP->new->canonical(1)->allow_nonref(1);
+    my $json = $PRESENCE_SIM_FILE_ENCODER->new->canonical(1)->allow_nonref(1);
     my (@errors, @savedParts);
 
     for my $part (qw(raw state)) {
@@ -4435,8 +4440,9 @@ sub PresenceSimulation_ValidatePersistedData {
                 if !PresenceSimulation_IsIntegerInRange($day->{trainingSeconds}, 0, 86400);
             return (undef, "raw day $date weekday must be 0 through 6")
                 if !PresenceSimulation_IsIntegerInRange($day->{weekday}, 0, 6);
+            my $weekday = PresenceSimulation_WeekdayForDate($date);
             return (undef, "raw day $date weekday does not match the date")
-                if int($day->{weekday}) != PresenceSimulation_WeekdayForDate($date);
+                if int($day->{weekday}) != $weekday;
             if (exists $day->{discardedSessions}) {
                 return (undef, "raw day $date discardedSessions must be a non-negative integer")
                     if !PresenceSimulation_IsIntegerInRange($day->{discardedSessions}, 0, undef);
@@ -4468,7 +4474,7 @@ sub PresenceSimulation_ValidatePersistedData {
                         return (undef, "raw day $date session $dev/$index weekday must be 0 through 6")
                             if !PresenceSimulation_IsIntegerInRange($session->{weekday}, 0, 6);
                         return (undef, "raw day $date session $dev/$index weekday does not match the date")
-                            if int($session->{weekday}) != PresenceSimulation_WeekdayForDate($date);
+                            if int($session->{weekday}) != $weekday;
                     }
                     for my $epochKey (qw(startedAt endedAt importedAt)) {
                         next if !exists $session->{$epochKey};
@@ -5237,7 +5243,8 @@ time block. It does not preserve the complete daily number or sequence of sessio
   <li><code>minTrainingMinutes</code><br>Minimum event-training coverage for a day to be
       valid. Range 0 through 1440, default 1200.</li>
   <li><code>saveInterval</code><br>Delay for batched persistence in seconds. Range 30
-      through 1800, default 300.</li>
+      through 1800, default 300. File writes use Cpanel::JSON::XS when available
+      at module load time, otherwise JSON::PP. Reads always use JSON::PP.</li>
   <li><code>manualLockMinutes</code><br>Lock time after a manual intervention during
       playback. Range 0 through 1440, default 120.</li>
   <li><code>probabilityFactor</code><br>Multiplier applied once to each historical
@@ -5577,7 +5584,9 @@ wird dadurch nicht erhalten.</p>
   <li><code>minTrainingMinutes</code><br>Mindest-Aufzeichnungszeit eines Tages beim
       Event-Training. Bereich 0 bis 1440, Standard 1200.</li>
   <li><code>saveInterval</code><br>Verz&ouml;gerung f&uuml;r geb&uuml;ndeltes Speichern in
-      Sekunden. Bereich 30 bis 1800, Standard 300.</li>
+      Sekunden. Bereich 30 bis 1800, Standard 300. Ist Cpanel::JSON::XS beim Laden
+      verf&uuml;gbar, schreibt es die Dateien, andernfalls JSON::PP. Das Einlesen
+      erfolgt immer mit JSON::PP.</li>
   <li><code>manualLockMinutes</code><br>Sperrzeit nach einem manuellen Eingriff im
       Playback. Bereich 0 bis 1440, Standard 120.</li>
   <li><code>probabilityFactor</code><br>Multiplikator, der einmal auf jede
@@ -5734,8 +5743,8 @@ wird dadurch nicht erhalten.</p>
   "name": "FHEM-PresenceSimulation",
   "abstract": "Learns device switching behaviour and simulates presence",
   "description": "A rolling FHEM presence simulation based on historical device switching sessions. Retained event and DbLog days share one model while trainingSource controls ongoing acquisition and automatic imports. Command targets can use separate observation devices for live feedback and DbLog history. Bounded OFF retries and hardened nonblocking DbLog workers improve runtime safety. It supports switchable generic inline event handlers, real playback, dry-run events, weekday models, and blocking conditions.",
-  "version": "v1.1.12",
-  "x_release_date": "2026-10-30",
+  "version": "v1.1.13",
+  "x_release_date": "2026-12-15",
   "release_status": "testing",
   "license": [
     "gpl_2"
@@ -5768,6 +5777,7 @@ wird dadurch nicht erhalten.</p>
   ],
   "prereqs": {
     "runtime": {
+      "suggests": { "Cpanel::JSON::XS": "0" },
       "requires": {
         "perl": "5.014",
         "FHEM": "5.00918623",

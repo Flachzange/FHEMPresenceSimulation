@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.1.13 — 2026-12-15
+
+- Speed up raw and state file encoding with optional Cpanel::JSON::XS and
+  retain JSON::PP as the fallback. Check each session against the weekday
+  calculated once for its day (#16). Schema 3 and the save interval are unchanged.
+- Exercise both encoders in CI, including failed saves and fresh loads.
+
+## Distribution
 
 Package tagged releases for the native FHEM updater via GitHub Pages.
 
